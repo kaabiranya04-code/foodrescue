@@ -1,6 +1,5 @@
 package com.foodrescue.fooddonation.controller;
 
-import com.foodrescue.fooddonation.dto.CompleteDonationRequest;
 import com.foodrescue.fooddonation.dto.CreateDonationRequest;
 import com.foodrescue.fooddonation.dto.DonationResponse;
 import com.foodrescue.fooddonation.service.DonationService;
@@ -29,16 +28,18 @@ public class DonationController {
     }
 
     @PostMapping
-    @Operation(summary = "Creer un don pour un lot disponible (le lot est reserve)")
+    @Operation(summary = "Creer un don : matching (gRPC) puis validation du partenaire (SOAP)",
+            description = "Statuts possibles : COMPLETED, PENDING_VALIDATION (partenaire indisponible), "
+                    + "FAILED (aucune association ou refus). 503 si le matching est indisponible.")
     public ResponseEntity<DonationResponse> create(@Valid @RequestBody CreateDonationRequest request) {
         DonationResponse created = service.create(request);
         return ResponseEntity.created(URI.create("/api/v1/donations/" + created.id())).body(created);
     }
 
-    @PostMapping("/{id}/complete")
-    @Operation(summary = "Terminer un don (association confirmee). Sera appele automatiquement par l'orchestration.")
-    public DonationResponse complete(@PathVariable String id, @Valid @RequestBody CompleteDonationRequest request) {
-        return service.complete(id, request);
+    @PostMapping("/{id}/revalidate")
+    @Operation(summary = "Rejouer la validation d'un don en attente (PENDING_VALIDATION)")
+    public DonationResponse revalidate(@PathVariable String id) {
+        return service.revalidate(id);
     }
 
     @GetMapping

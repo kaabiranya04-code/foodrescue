@@ -1,5 +1,6 @@
 package com.foodrescue.fooddonation.exception;
 
+import com.foodrescue.fooddonation.client.MatchingUnavailableException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -43,6 +44,14 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                 "Corps de requete illisible (JSON invalide ou champ mal forme)");
         problem.setTitle("Requete invalide");
+        return problem;
+    }
+
+    @ExceptionHandler(MatchingUnavailableException.class)
+    public ProblemDetail matchingUnavailable(MatchingUnavailableException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                e.getMessage() + " - aucun don n'a ete enregistre, reessayez plus tard");
+        problem.setTitle("Service de matching indisponible");
         return problem;
     }
 }

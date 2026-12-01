@@ -1,6 +1,10 @@
 # Fusionné automatiquement avec docker-compose.yml par "docker compose".
-# Expose le port gRPC du matching sur la machine pour les tests (grpcurl).
 services:
   distribution-matching-service:
     ports:
-      - "9090:9090"
+      - "9090:9090"            # gRPC exposé sur la machine pour les tests (grpcurl)
+  food-donation-service:
+    environment:
+      MATCHING_GRPC_HOST: distribution-matching-service
+      MATCHING_GRPC_PORT: "9090"
+      CHARITY_SOAP_URL: http://charity-partner-service:8080/ws

@@ -22,6 +22,8 @@ public class Donation {
     private DonationStatus status;
 
     private String receiptNumber;
+    /** Motif du statut PENDING_VALIDATION ou FAILED. */
+    private String statusReason;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -38,13 +40,29 @@ public class Donation {
         this.updatedAt = this.createdAt;
     }
 
+    public void matched(String charityId) {
+        this.charityId = charityId;
+        this.updatedAt = Instant.now();
+    }
+
     public void complete(String charityId, String receiptNumber) {
         this.charityId = charityId;
         this.receiptNumber = receiptNumber;
+        this.statusReason = null;
         changeStatus(DonationStatus.COMPLETED);
     }
 
-    public void changeStatus(DonationStatus newStatus) {
+    public void markPendingValidation(String reason) {
+        this.statusReason = reason;
+        changeStatus(DonationStatus.PENDING_VALIDATION);
+    }
+
+    public void fail(String reason) {
+        this.statusReason = reason;
+        changeStatus(DonationStatus.FAILED);
+    }
+
+    private void changeStatus(DonationStatus newStatus) {
         this.status = newStatus;
         this.updatedAt = Instant.now();
     }
@@ -55,6 +73,7 @@ public class Donation {
     public double getQuantityKg() { return quantityKg; }
     public DonationStatus getStatus() { return status; }
     public String getReceiptNumber() { return receiptNumber; }
+    public String getStatusReason() { return statusReason; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
