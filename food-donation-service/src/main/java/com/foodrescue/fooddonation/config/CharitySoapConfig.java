@@ -1,12 +1,15 @@
+
 package com.foodrescue.fooddonation.config;
 
 import java.time.Duration;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.webservices.client.WebServiceTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.oxm.jaxb.Jaxb2Marshaller;
 import org.springframework.ws.client.core.WebServiceTemplate;
+import org.springframework.ws.transport.http.HttpUrlConnectionMessageSender;
 
 @Configuration
 public class CharitySoapConfig {
@@ -25,12 +28,21 @@ public class CharitySoapConfig {
             @Value("${charity.soap.url:http://localhost:8083/ws}") String url,
             @Value("${charity.soap.connect-timeout-ms:2000}") long connectTimeoutMs,
             @Value("${charity.soap.read-timeout-ms:3000}") long readTimeoutMs) {
-        return builder
+
+        HttpUrlConnectionMessageSender messageSender =
+                new HttpUrlConnectionMessageSender();
+
+        messageSender.setConnectionTimeout(Duration.ofMillis(connectTimeoutMs));
+        messageSender.setReadTimeout(Duration.ofMillis(readTimeoutMs));
+
+        WebServiceTemplate template = builder
                 .setMarshaller(charityMarshaller)
                 .setUnmarshaller(charityMarshaller)
                 .setDefaultUri(url)
-                .setConnectTimeout(Duration.ofMillis(connectTimeoutMs))
-                .setReadTimeout(Duration.ofMillis(readTimeoutMs))
                 .build();
+
+        template.setMessageSender(messageSender);
+
+        return template;
     }
 }

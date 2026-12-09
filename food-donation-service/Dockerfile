@@ -5,11 +5,10 @@ COPY pom.xml .
 COPY src ./src
 # Cache Maven partagé entre les builds + retries réseau
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q package -DskipTests \
+    mvn -B package -Dmaven.test.skip=true \
     -Dmaven.wagon.http.retryHandler.count=10 \
     -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
     -Dhttp.keepAlive=false
-
 # ---- Étape 2 : image d'exécution légère ----
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
