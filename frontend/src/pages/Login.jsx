@@ -3,25 +3,79 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Login.css'
 
+const associations = [
+  {
+    charityId: 'CH-0001',
+    name: 'Association Amal',
+    region: 'Tunis'
+  },
+  {
+    charityId: 'CH-0002',
+    name: 'Croissant-Rouge Sfax',
+    region: 'Sfax'
+  }
+]
+
 function Login() {
   const navigate = useNavigate()
 
   const [role, setRole] = useState('RESTAURANT')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [associationId, setAssociationId] = useState('CH-0001')
+  const [loading, setLoading] = useState(false)
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault()
 
-    if (!email || !password) {
+    if (role === 'ASSOCIATION') {
+      const association = associations.find(
+        item => item.charityId === associationId
+      )
+
+      if (!association) {
+        alert('Please select a valid association.')
+        return
+      }
+
+      sessionStorage.removeItem('restaurant')
+      sessionStorage.setItem('association', JSON.stringify(association))
+      navigate('/association')
+      return
+    }
+
+    if (!email.trim() || !password) {
       alert('Please enter your email and password.')
       return
     }
 
-    if (role === 'RESTAURANT') {
+    try {
+      setLoading(true)
+
+      const response = await fetch('/api/v1/restaurants')
+
+      if (!response.ok) {
+        throw new Error('Could not retrieve restaurants from the server.')
+      }
+
+      const restaurants = await response.json()
+
+      const restaurant = restaurants.find(
+        item => item.contactEmail?.toLowerCase() === email.trim().toLowerCase()
+      )
+
+      if (!restaurant) {
+        alert('No restaurant account was found with this email.')
+        return
+      }
+
+      sessionStorage.removeItem('association')
+      sessionStorage.setItem('restaurant', JSON.stringify(restaurant))
       navigate('/restaurant')
-    } else {
-      navigate('/association')
+    } catch (error) {
+      alert(error.message || 'Unable to connect to the server.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -29,7 +83,7 @@ function Login() {
     <div className="login-page">
       <div className="login-left">
         <a href="/" className="login-logo">
-          <span>♻</span> FoodRescue
+          <span>🍃</span> FoodRescue
         </a>
 
         <div className="login-message">
@@ -39,7 +93,7 @@ function Login() {
             Together, we can reduce food waste and make
             quality food accessible to those who need it.
           </p>
-          <div className="login-decoration">🌱</div>
+          <div className="login-decoration">🌱 ♻️ 🍃</div>
         </div>
 
         <p className="login-footer">Rescuing food. Restoring hope.</p>
@@ -76,34 +130,59 @@ function Login() {
               </button>
             </div>
 
-            <label htmlFor="email">Email address</label>
-            <input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
+            {role === 'RESTAURANT' ? (
+              <>
+                <label htmlFor="email">Email address</label>
+                <input
+                  id="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  required
+                />
 
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
+                <label htmlFor="password">Password</label>
+                <input
+                  id="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  required
+                />
+              </>
+            ) : (
+              <>
+                <label htmlFor="association">Select your association</label>
+                <select
+                  id="association"
+                  value={associationId}
+                  onChange={event => setAssociationId(event.target.value)}
+                >
+                  {associations.map(association => (
+                    <option key={association.charityId} value={association.charityId}>
+                      {association.name} — {association.region}
+                    </option>
+                  ))}
+                </select>
 
-            <button type="submit" className="login-submit">
-              Sign in →
+                <p className="login-subtitle">
+                  Choose the association whose donations you want to view.
+                </p>
+              </>
+            )}
+
+            <button type="submit" className="login-submit" disabled={loading}>
+              {loading ? 'Checking...' : 'Continue →'}
             </button>
           </form>
 
-          <p className="signup-text">
-            Don't have an account? <a href="/signup">Create one</a>
-          </p>
+          {role === 'RESTAURANT' && (
+            <p className="signup-text">
+              Don't have an account? <a href="/signup">Create one</a>
+            </p>
+          )}
 
           <a href="/" className="back-home">← Back to homepage</a>
         </div>

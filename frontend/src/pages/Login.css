@@ -125,6 +125,9 @@
   outline: none;
   font-size: 14px;
   background: white;
+  color: #20352a;
+  -webkit-text-fill-color: #20352a;
+  caret-color: #39794b;
 }
 
 .login-form-container input:focus {

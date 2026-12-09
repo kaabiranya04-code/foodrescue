@@ -332,3 +332,52 @@
     display: none;
   }
 }
+.status.completed {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.status.failed {
+  background: #fdecea;
+  color: #c62828;
+}
+
+.status.pending-validation {
+  background: #fff4df;
+  color: #b17b26;
+}
+
+.donate-button {
+  display: block;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #39794b;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.donate-button:hover {
+  background: #285e39;
+}
+
+.donate-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.batch-form input,
+.batch-form select,
+.batch-form textarea {
+  color: #20352a !important;
+  -webkit-text-fill-color: #20352a !important;
+  caret-color: #39794b;
+}
+
+.batch-form input::placeholder,
+.batch-form textarea::placeholder {
+  color: #888 !important;
+  -webkit-text-fill-color: #888 !important;
+}

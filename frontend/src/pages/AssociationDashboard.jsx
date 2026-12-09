@@ -1,174 +1,237 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './AssociationDashboard.css'
 
 function AssociationDashboard() {
+  const navigate = useNavigate()
 
-  const [donations, setDonations] = useState([
-    {
-      id: 1,
-      restaurant: 'Green Restaurant',
-      food: 'Fresh Sandwiches',
-      quantity: 20,
-      date: '2026-12-08',
-      status: 'Available'
-    },
-    {
-      id: 2,
-      restaurant: 'The Bakery',
-      food: 'Bakery Products',
-      quantity: 15,
-      date: '2026-12-08',
-      status: 'Reserved'
-    },
-    {
-      id: 3,
-      restaurant: 'Healthy Food',
-      food: 'Vegetable Salads',
-      quantity: 10,
-      date: '2026-12-07',
-      status: 'Collected'
+  const [donations, setDonations] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const association = JSON.parse(
+    sessionStorage.getItem('association') || 'null'
+  )
+
+  useEffect(() => {
+    if (!association) {
+      navigate('/login')
+      return
     }
-  ])
 
-  // Reserve a donation
-  const handleReserve = (id) => {
-    setDonations((previousDonations) =>
-      previousDonations.map((donation) =>
-        donation.id === id && donation.status === 'Available'
-          ? { ...donation, status: 'Reserved' }
-          : donation
-      )
-    )
+    async function loadDashboard() {
+      try {
+        setLoading(true)
+        setError('')
+
+        const [donationsResponse, batchesResponse, restaurantsResponse] =
+          await Promise.all([
+            fetch('/api/v1/donations'),
+            fetch('/api/v1/food-batches'),
+            fetch('/api/v1/restaurants')
+          ])
+
+        if (
+          !donationsResponse.ok ||
+          !batchesResponse.ok ||
+          !restaurantsResponse.ok
+        ) {
+          throw new Error('Could not load dashboard data from the server.')
+        }
+
+        const allDonations = await donationsResponse.json()
+        const batches = await batchesResponse.json()
+        const restaurants = await restaurantsResponse.json()
+
+        const batchMap = new Map(
+          batches.map(batch => [batch.id, batch])
+        )
+
+        const restaurantMap = new Map(
+          restaurants.map(restaurant => [restaurant.id, restaurant])
+        )
+
+        const assignedDonations = allDonations
+          .filter(donation => donation.charityId === association.charityId)
+          .map(donation => {
+            const batch = batchMap.get(donation.batchId)
+            const restaurant = batch
+              ? restaurantMap.get(batch.restaurantId)
+              : null
+
+            return {
+              ...donation,
+              food: batch?.foodType || 'Unknown food',
+              expiryDate: batch?.expiresAt || null,
+              restaurantName: restaurant?.name || 'Unknown restaurant'
+            }
+          })
+
+        setDonations(assignedDonations)
+      } catch (err) {
+        setError(err.message || 'Unable to connect to the server.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadDashboard()
+  }, [navigate])
+
+  if (!association) {
+    return null
   }
 
-  // Calculate dashboard statistics automatically
-  const availableCount = donations.filter(
-    donation => donation.status === 'Available'
-  ).length
+  const completedDonations = donations.filter(
+    donation => donation.status === 'COMPLETED'
+  )
 
-  const collectedCount = donations.filter(
-    donation => donation.status === 'Collected'
-  ).length
+  const totalKgDonated = completedDonations.reduce(
+    (total, donation) => total + Number(donation.quantityKg || 0),
+    0
+  )
 
-  const mealsDistributed = donations
-    .filter(donation => donation.status === 'Collected')
-    .reduce((total, donation) => total + donation.quantity, 0)
+  function formatDate(date) {
+    if (!date) return 'Not available'
+
+    return new Date(date).toLocaleString()
+  }
+
+  function handleLogout() {
+    sessionStorage.removeItem('association')
+    navigate('/login')
+  }
 
   return (
     <div className="association-dashboard">
-
       <aside className="association-sidebar">
         <h2>FoodRescue</h2>
         <p className="sidebar-label">ASSOCIATION SPACE</p>
 
         <nav>
           <a className="active" href="#overview">Dashboard</a>
-          <a href="#donations">Available Donations</a>
+          <a href="#donations">Assigned Donations</a>
           <a href="#impact">My Impact</a>
           <a href="/">Back to Home</a>
         </nav>
 
         <div className="sidebar-bottom">
-          <p>Association Account</p>
-          <a href="/login">Log out</a>
+          <p>{association.name}</p>
+          <button type="button" onClick={handleLogout}>
+            Log out
+          </button>
         </div>
       </aside>
 
       <main className="association-main" id="overview">
-
         <header className="association-header">
           <div>
             <p className="welcome-text">WELCOME BACK</p>
             <h1>Association Dashboard</h1>
-            <p>Discover donations and help your community.</p>
+            <p>{association.name} — {association.region}</p>
           </div>
           <div className="association-avatar">A</div>
         </header>
 
-        {/* Dynamic Statistics */}
         <section className="association-stats">
-
           <div className="association-stat-card">
-            <p>Available Donations</p>
-            <h2>{availableCount}</h2>
-            <span>Ready to be collected</span>
+            <p>Assigned Donations</p>
+            <h2>{loading ? '...' : donations.length}</h2>
+            <span>Donations assigned to your association</span>
           </div>
 
           <div className="association-stat-card">
-            <p>Collected Donations</p>
-            <h2>{collectedCount}</h2>
-            <span>Total collections</span>
+            <p>Completed Donations</p>
+            <h2>{loading ? '...' : completedDonations.length}</h2>
+            <span>Successfully completed donations</span>
           </div>
 
           <div className="association-stat-card">
-            <p>Meals Distributed</p>
-            <h2>{mealsDistributed}</h2>
-            <span>Helping people in need</span>
+            <p>Food Donated</p>
+            <h2>{loading ? '...' : `${totalKgDonated} kg`}</h2>
+            <span>Total quantity from completed donations</span>
           </div>
-
         </section>
 
         <section className="association-donations" id="donations">
-
           <div className="section-heading">
             <div>
-              <h2>Available Donations</h2>
-              <p>Explore donations from nearby restaurants.</p>
+              <h2>Donations Assigned to Your Association</h2>
+              <p>Track donations assigned to {association.name}.</p>
             </div>
           </div>
 
-          <div className="donation-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Restaurant</th>
-                  <th>Food</th>
-                  <th>Quantity</th>
-                  <th>Expiry Date</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
+          {loading && (
+            <p>Loading donations from the server...</p>
+          )}
 
-              <tbody>
-                {donations.map((donation) => (
-                  <tr key={donation.id}>
-                    <td>{donation.restaurant}</td>
-                    <td>{donation.food}</td>
-                    <td>{donation.quantity} portions</td>
-                    <td>{donation.date}</td>
+          {error && (
+            <p className="association-error">{error}</p>
+          )}
 
-                    <td>
-                      <span className={`donation-status ${donation.status.toLowerCase()}`}>
-                        {donation.status}
-                      </span>
-                    </td>
+          {!loading && !error && donations.length === 0 && (
+            <p>No donations have been assigned to your association yet.</p>
+          )}
 
-                    <td>
-                      <button
-                        className="view-donation-btn"
-                        disabled={donation.status !== 'Available'}
-                        onClick={() => handleReserve(donation.id)}
-                      >
-                        {donation.status === 'Available' ? 'Reserve' : donation.status}
-                      </button>
-                    </td>
+          {!loading && !error && donations.length > 0 && (
+            <div className="donation-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Restaurant</th>
+                    <th>Food</th>
+                    <th>Quantity</th>
+                    <th>Expiry Date</th>
+                    <th>Status</th>
+                    <th>Receipt / Details</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+
+                <tbody>
+                  {donations.map(donation => {
+                    const statusClass = String(donation.status || 'unknown')
+                      .toLowerCase()
+                      .replaceAll('_', '-')
+
+                    return (
+                      <tr key={donation.id}>
+                        <td>{donation.restaurantName}</td>
+                        <td>{donation.food}</td>
+                        <td>{donation.quantityKg} kg</td>
+                        <td>{formatDate(donation.expiryDate)}</td>
+
+                        <td>
+                          <span className={`donation-status ${statusClass}`}>
+                            {donation.status}
+                          </span>
+                        </td>
+
+                        <td>
+                          {donation.receiptNumber ||
+                            donation.statusReason ||
+                            '—'}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         <section className="association-impact" id="impact">
           <h2>Your Positive Impact</h2>
           <p>
-            Every donation makes a difference. Thank you for helping reduce
-            food waste and support people in need.
+            Every completed donation helps reduce food waste and
+            makes food available to people who need it.
+          </p>
+          <p>
+            Your association has received {completedDonations.length}
+            {' '}completed donations, representing {totalKgDonated} kg of food.
           </p>
         </section>
-
       </main>
     </div>
   )

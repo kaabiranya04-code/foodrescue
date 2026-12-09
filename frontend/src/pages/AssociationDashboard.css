@@ -265,3 +265,59 @@
     font-size: 25px;
   }
 }
+
+/* Real donation statuses */
+.donation-status.completed {
+  background: #e4f4e8;
+  color: #287342;
+}
+
+.donation-status.failed {
+  background: #fde8e7;
+  color: #bd3434;
+}
+
+.donation-status.pending-validation {
+  background: #fff2d9;
+  color: #a16b12;
+}
+
+/* Association logout button */
+.sidebar-bottom button {
+  color: #ffffff;
+  background: #2c6546;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-bottom button:hover {
+  background: #39794b;
+}
+
+/* Loading and error messages */
+.association-error {
+  color: #bd3434;
+  background: #fde8e7;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Table readability */
+.donation-table td {
+  vertical-align: middle;
+}
+
+.donation-table tbody tr:hover {
+  background: #f8fbf7;
+}
+
+/* Better mobile table scrolling */
+.donation-table {
+  -webkit-overflow-scrolling: touch;
+}
+
